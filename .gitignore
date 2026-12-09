@@ -1,0 +1,12 @@
+# Repotrust Strict Ignore Rules
+pure_receiver.py
+.hermes/
+hermes.log
+run_benchmark.py
+build_bundle.py
+release_gate.py
+kernel_logs/
+TASK_SPEC.md
+.DS_Store
+__pycache__/
+*.pyc

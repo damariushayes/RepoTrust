@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "RepoTrust - GitHub PR AST Risk Profiler",
+  "version": "1.1.0",
+  "description": "Zero-knowledge client-side AST risk and complexity profiler for GitHub PR diffs.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://github.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "RepoTrust Status"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "wasm/*",
+        "ast_worker.js"
+      ],
+      "matches": [
+        "https://github.com/*"
+      ]
+    }
+  ]
+}

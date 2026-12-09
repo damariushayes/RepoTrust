@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { width: 320px; font-family: -apple-system, sans-serif; margin: 0; padding: 14px; background: #0d1117; color: #c9d1d9; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        h3 { margin: 0; font-size: 14px; color: #58a6ff; }
+        .gear-btn { color: #8b949e; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .score-pill { display: inline-block; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; color: #fff; background: #238636; }
+        .pro-badge { display: inline-block; padding: 2px 6px; font-size: 10px; font-weight: 700; background: #8957e5; color: #fff; border-radius: 4px; margin-left: 6px; }
+        .file-list { margin-top: 10px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; font-size: 11px; }
+        .file-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #21262d; }
+        .file-item:last-child { border-bottom: none; }
+        .btn { display: block; text-align: center; background: #1f6feb; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-top: 8px; cursor: pointer; border: none; width: 100%; box-sizing: border-box; }
+        .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; margin-top: 6px; }
+        input { width: 100%; box-sizing: border-box; background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 6px; border-radius: 4px; font-size: 11px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div style="display:flex; align-items:center;">
+            <h3>RepoTrust</h3>
+            <span class="pro-badge" id="pro-indicator" style="display:none;">PRO</span>
+        </div>
+        <a href="options.html" target="_blank" class="gear-btn" title="Settings">&#9881;</a>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+        <span>PR Aggregate Risk:</span>
+        <span class="score-pill" id="risk-pill">GREEN (0.0)</span>
+    </div>
+    <div class="file-list" id="high-risk-list">
+        <div style="color: #8b949e; text-align: center; padding: 4px;">Auditing PR diffs...</div>
+    </div>
+    <button id="export-btn" class="btn btn-secondary">Export JSON Audit Report</button>
+    <button id="export-sarif-btn" class="btn btn-secondary">Export SARIF v2.1.0 Report</button>
+    <div style="margin-top: 10px;">
+        <label style="font-size: 11px; color: #8b949e;">Session PAT (Volatile Memory):</label>
+        <input type="password" id="session-token" placeholder="ghp_xxxxxxxxxxxx" />
+    </div>
+    <div style="margin-top: 12px; padding: 10px; background: #161b22; border: 1px solid #30363d; border-radius: 6px;">
+        <div style="font-size: 11px; font-weight: 600;">Enforce in Local CLI & CI/CD</div>
+        <a href="https://repotrust.dev/kit" target="_blank" class="btn">Get Digital Kit ($149)</a>
+    </div>
+    <script src="license_validator.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>
