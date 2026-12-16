@@ -9,6 +9,47 @@
     };
 
     const fileMetrics = new Map();
+    let astWorker = null;
+    let nextRequestId = 1;
+    const pendingRequests = new Map();
+
+    function getWorker() {
+        if (astWorker) return astWorker;
+        if (typeof chrome !== 'undefined' && chrome.runtime && typeof Worker !== 'undefined') {
+            try {
+                const url = chrome.runtime.getURL('ast_worker.js');
+                astWorker = new Worker(url);
+                astWorker.onmessage = function(event) {
+                    const { id, ...result } = event.data || {};
+                    const resolver = pendingRequests.get(id);
+                    if (resolver) {
+                        pendingRequests.delete(id);
+                        resolver(result);
+                    }
+                };
+            } catch (_) {
+                astWorker = null;
+            }
+        }
+        return astWorker;
+    }
+
+    function scoreWithWorker(payload) {
+        const worker = getWorker();
+        if (!worker) return Promise.resolve(null);
+        const id = nextRequestId++;
+        return new Promise((resolve) => {
+            const timer = setTimeout(() => {
+                pendingRequests.delete(id);
+                resolve(null);
+            }, 500);
+            pendingRequests.set(id, (res) => {
+                clearTimeout(timer);
+                resolve(res);
+            });
+            worker.postMessage({ id, ...payload });
+        });
+    }
 
     function calculateAggregateScore() {
         if (fileMetrics.size === 0) return { score: 0.0, zone: 'GREEN', topFiles: [] };
@@ -26,204 +67,144 @@
             fileList.push({ path: filePath, score: metric.risk_score, zone: metric.zone });
         });
 
-        fileList.sort((a, b) => b.score - a.score);
+        fileList.sort((a, b) => b.score - a.scorJNÂ‚ˆÛÛœİ˜\ÙTØÛÜ™HHİ[ÙZYÚˆÈ
+İ[ÙZYÚYØÛÜ™HÈİ[ÙZYÚ
+HˆŒÂˆÛÛœİ[˜[HHX]›Z[Š‹ŒYÚš\ÚĞÛİ[
+ˆJNÂˆÛÛœİš[˜[ØÛÜ™HHX]›Z[ŠLŒX]œ›İ[™
 
-        const baseScore = totalWeight > 0 ? (totalWeightedScore / totalWeight) : 0.0;
-        const penalty = Math.min(2.0, highRiskCount * 0.5);
-        const finalScore = Math.min(10.0, Math.round((baseScore + penalty) * 100) / 100);
+˜\ÙTØÛÜ™H
+È[˜[JH
+ˆL
+HÈL
+NÂ‚ˆ]›Û™HH	ÑÔ‘QS‰ÎÂˆYˆ
+š[˜[ØÛÜ™HHËŒ
+H›Û™HH	Ô‘Q	ÎÂˆ[ÙHYˆ
+š[˜[ØÛÜ™HHŒ
+H›Û™HH	ÖQSÕÉÎÂ‚ˆ™]\›ˆÈØÛÜ™Nˆš[˜[ØÛÜ™K›Û™KÜš[\Îˆš[S\İœÛXÙJÊHNÂˆB‚ˆ[˜İ[Ûˆ[š™Xİ’XY\˜YÙJ
+HÂˆÛÛœİXY\ˆHØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ\X[Y\Øİ\ÜÚ[Û‹ZXY\ˆ™ÚZXY\‹[Y]K™ÚZXY\‹\ÚİÉÊNÂˆYˆ
+ZXY\ˆXY\‹œ]Y\TÙ[XİÜŠ	Ëœ™\İ\İ\‹\İ[[X\KX˜YÙIÊJH™]\›Â‚ˆÛÛœİYÙÈHØ[İ[]PYÙÜ™YØ]TØÛÜ™J
+NÂˆÛÛœİ˜YÙHHØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÂˆ˜YÙK˜Û\ÜÓ˜[YHH	Ü™\İ\İ\‹\İ[[X\KX˜YÙIÎÂˆ˜YÙKœİ[K˜ÜÜÕ^Hˆ\Ü^Nˆ[›[™KY›^Âˆ[YÛ‹Z][\ÎˆÙ[\ÂˆY[™ÎˆÜLÂˆX\™Ú[‹[YˆLÂˆ›Û\Ú^™NˆLœÂˆ›Û]ÙZYÚˆÌÂˆÛÛÜˆ	Ô’SQT—ÕSQVØYÙË›Û™WK^NÂˆ˜XÚÙÜ›İ[™XÛÛÜˆ	Ô’SQT—ÕSQVØYÙË›Û™WK˜™ßNÂˆ›Ü™\‹\˜Y]\ÎˆMÂˆİ\œÛÜˆÚ[\Âˆ™\XØ[X[YÛˆZYNÂˆÂˆ˜YÙK^ÛÛ[H™\Õ\İˆš\ÚÎˆ	ØYÙË›Û™_H
+	ØYÙËœØÛÜ™_JXÂˆ˜YÙK]HH]˜[X]Y	Ùš[SY]šXÜËœÚ^™_Hš[\ËˆÜš\ÚÎˆ	ØYÙËÜš[\ÖÌOËœ]	Ó›Û™IßXÂˆXY\‹˜\[™Ú[
+˜YÙJNÂˆB‚ˆ[˜İ[ÛˆÜ™X]TÜİ™\ŠY]šXÊHÂˆÛÛœİÜHØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÂˆÜ˜Û\ÜÓ˜[YHH	Ü™\İ\İ\Üİ™\‰ÎÂˆÜœİ[K˜ÜÜÕ^Hˆ\Ü^Nˆ›Û™NÂˆÜÚ][ÛˆXœÛÛ]NÂˆ‹Z[™^ˆLÂˆÚYˆÂˆY[™ÎˆLÂˆ˜XÚÙÜ›İ[™ˆÌMŒXŒŒÂˆ›Ü™\ˆ\ÛÛYÌÌÍŒÙÂˆ›Ü™\‹\˜Y]\ÎˆœÂˆ›Ş\ÚYİÎˆ™Ø˜JKKJNÂˆ›Û\Ú^™NˆL\ÂˆÛÛÜˆØÎYYNÂˆ›ÛY˜[Z[NˆX\K\Ş\İ[KØ[œË\Ù\šYÂˆX\™Ú[‹]ÜˆœÂˆÂˆÜš[›™\’SHˆ]ˆİ[OH™›Û]ÙZYÚˆÌÈÛÛÜˆÍNM™™ÈX\™Ú[‹X›İÛNˆœÈ\Ü^Nˆ›^È\İYKXÛÛ[ˆÜXÙKX™]ÙY[È‚ˆÜ[”™\Õ\İ›Ùš[\ÜÜ[‚ˆÜ[ˆİ[OH˜ÛÛÜˆ	Ô’SQT—ÕSQVÛY]šXË›Û™WK˜™ßNÈ›Û]ÙZYÚˆÈ‰ÛY]šXË›Û™_H
+	ÛY]šXËœš\Ú×ÜØÛÜ™_JOÜÜ[‚ˆÙ]‚ˆ]ˆİ[OH›X\™Ú[ˆÈŞXÛÛX]XÈ[NˆŠÉÛY]šXË˜ŞXÛÛX]X×ØÛÛ\^]_OØÙ]‚ˆ]ˆİ[OH›X\™Ú[ˆÈ”İ]H]]][ÛœÎˆ‰ÛY]šXË™ÛØ˜[Û]]][ÛœßOØÙ]‚ˆ]ˆİ[OH›X\™Ú[ˆÈ•[œØY™Hš[Z]]™\Îˆ‰ÛY]šXË[œØY™WÜš[Z]]™\ÈOØÙ]‚ˆ]ˆİ[OH›X\™Ú[‹]ÜˆÈY[™Ë]ÜˆœÈ›Ü™\‹]Üˆ\ÛÛYÌÌÍŒÙÈ‚ˆH™YHšÎ‹ËÜ™\İ\İ™]‹ÚÚ]ˆ\™Ù]H—Ø›[šÈˆİ[OH˜ÛÛÜˆÍNM™™È^YXÛÜ˜][Ûˆ›Û™NÈ›Û]ÙZYÚˆŒÈ‚ˆ[™›Ü˜ÙH[ˆÒKĞÑ
+YÚ][Ú]	MJH	œ˜\œÂˆØO‚ˆÙ]‚ˆÂˆ™]\›ˆÜÂˆB‚ˆËÈİXİ\™YY™ˆ\œÙ\ˆ\œÙ\È[šYšYYY™ˆÈ]Ú^[™\[™[HÙˆÚ]XˆÓH^[İ]ˆ[˜İ[Ûˆ\œÙU[šYšYY]Ú
+]Ú^˜[˜XÚÔ]
+HÂˆÛÛœİ[™\ÈHİš[™Ê]Ú^	ÉÊKœÜ]
+	×‰ÊNÂˆ]š[T]H˜[˜XÚÔ]	İ[šÛ›İÛ‰ÎÂˆÛÛœİYY[™\ÈH×NÂˆÛÛœİ˜[™Ù\ÈH×NÂˆ]İ\œ™[˜[™ÙHH[Âˆ]™]Ó[™Pİ\œÛÜˆHÂ‚ˆ›Üˆ
+ÛÛœİ˜]Ó[™HÙˆ[™\ÊHÂˆYˆ
+˜]Ó[™Kœİ\ÕÚ]
+	ÊÊÊÈ‹ÉÊJHÂˆš[T]H˜]Ó[™KœÛXÙJŠKš[J
+Hš[T]ÂˆÛÛ[YNÂˆBˆÛÛœİ[šÓX]ÚH˜]Ó[™K›X]Ú
+×W
+ÊÎ‹
+ÊOÈ
+Ê
+ÊJÎ‹
+ÊOÈÊNÂˆYˆ
+[šÓX]Ú
+HÂˆ™]Ó[™Pİ\œÛÜˆH\œÙR[
+[šÓX]ÚÌWKL
+NÂˆİ\œ™[˜[™ÙHH[ÂˆÛÛ[YNÂˆBˆYˆ
+˜]Ó[™Kœİ\ÕÚ]
+	ÊÉÊH	‰ˆ\˜]Ó[™Kœİ\ÕÚ]
+	ÊÊÊÉÊJHÂˆYY[™\Ëœ\Ú
+˜]Ó[™KœÛXÙJJJNÂˆYˆ
+™]Ó[™Pİ\œÛÜˆˆ
+HÂˆYˆ
+Xİ\œ™[˜[™ÙJHÂˆİ\œ™[˜[™ÙHHÛ™]Ó[™Pİ\œÛÜ‹™]Ó[™Pİ\œÛÜ—NÂˆH[ÙHYˆ
+™]Ó[™Pİ\œÛÜˆOOHİ\œ™[˜[™ÙVÌWH
+ÈJHÂˆİ\œ™[˜[™ÙVÌWHH™]Ó[™Pİ\œÛÜÂˆH[ÙHÂˆ˜[™Ù\Ëœ\Ú
+İ\œ™[˜[™ÙJNÂˆİ\œ™[˜[™ÙHHÛ™]Ó[™Pİ\œÛÜ‹™]Ó[™Pİ\œÛÜ—NÂˆBˆ™]Ó[™Pİ\œÛÜŠÊÎÂˆBˆH[ÙHYˆ
+\˜]Ó[™Kœİ\ÕÚ]
+	ËIÊH	‰ˆ™]Ó[™Pİ\œÛÜˆˆ
+HÂˆ™]Ó[™Pİ\œÛÜŠÊÎÂˆBˆBˆYˆ
+İ\œ™[˜[™ÙJH˜[™Ù\Ëœ\Ú
+İ\œ™[˜[™ÙJNÂˆ™]\›ˆÈš[T]ÛÙNˆYY[™\Ëš›Ú[Š	×‰ÊK˜[™Ù\ÈNÂˆB‚ˆËÈÓH˜[˜XÚÈ^˜XİÜˆ\ÙYÛ›HÚ[ˆ›ÈİXİ\™YY™‹Ü]Ú]šX]H\È™\Ù[ˆ[˜İ[Ûˆ^˜Xİš[QY™‘œ›ÛQÓJš[Q[
+HÂˆÛÛœİXY\“[šÈHš[Q[œ]Y\TÙ[XİÜŠ	Ë™š[KZ[™›ÈK“[šËK\š[X\K™š[KZXY\ˆİ]WIÊNÂˆÛÛœİš[T]HXY\“[šÈÈ
+XY\“[šË™Ù]]šX]J	İ]IÊHXY\“[šË^ÛÛ[š[J
+JHˆ	İ[šÛ›İÛ‰ÎÂ‚ˆÛÛœİYY[™\ÈH×NÂˆÛÛœİ˜[™Ù\ÈH×NÂˆ]İ\œ™[˜[™ÙHH[Â‚ˆÛÛœİ›İÜÈHš[Q[œ]Y\TÙ[XİÜ[
+	İX›K™Y™‹]X›H‹šœËYY™‹]X›H‰ÊNÂˆ›İÜË™›Ü‘XXÚ
+ˆOˆÂˆÛÛœİYÙ[H‹œ]Y\TÙ[XİÜŠ	Ë˜›Ø‹XÛÙKXY][Ûˆ˜›Ø‹XÛÙKZ[›™\‰ÊNÂˆÛÛœİ[PÙ[H‹œ]Y\TÙ[XİÜŠ	Ë˜›Ø‹[[KXY][Û‰ÊNÂˆYˆ
+YÙ[
+HÂˆYY[™\Ëœ\Ú
+YÙ[^ÛÛ[
+NÂˆYˆ
+[PÙ[
+HÂˆÛÛœİ[™S[HH\œÙR[
+[PÙ[™Ù]]šX]J	Ù]K[[™K[[X™\‰ÊKL
+NÂˆYˆ
+[™S[JHÂˆYˆ
+Xİ\œ™[˜[™ÙJHÂˆİ\œ™[˜[™ÙHHÛ[™S[K[™S[WNÂˆH[ÙHYˆ
+[™S[HOOHİ\œ™[˜[™ÙVÌWH
+ÈJHÂˆİ\œ™[˜[™ÙVÌWHH[™S[NÂˆH[ÙHÂˆ˜[™Ù\Ëœ\Ú
+İ\œ™[˜[™ÙJNÂˆİ\œ™[˜[™ÙHHÛ[™S[K[™S[WNÂˆBˆBˆBˆBˆJNÂˆYˆ
+İ\œ™[˜[™ÙJH˜[™Ù\Ëœ\Ú
+İ\œ™[˜[™ÙJNÂ‚ˆ™]\›ˆÈš[T]ÛÙNˆYY[™\Ëš›Ú[Š	×‰ÊK˜[™Ù\ÈNÂˆB‚ˆ[˜İ[Ûˆ^˜Xİš[QY™Šš[Q[
+HÂˆÛÛœİ]”]Hš[Q[™Ù]]šX]J	Ù]KYš[K\]	ÊHš[Q[™Ù]]šX]J	Ù]K\]	ÊNÂˆÛÛœİ˜]Ô]ÚHš[Q[™Ù]]šX]J	Ù]KYY™‹\]Ú	ÊHš[Q[™]\Ù]Ë™Y™”]ÚÂˆYˆ
+˜]Ô]Ú
+HÂˆ™]\›ˆ\œÙU[šYšYY]Ú
+˜]Ô]Ú]”]
+NÂˆBˆ™]\›ˆ^˜Xİš[QY™‘œ›ÛQÓJš[Q[
+NÂˆB‚ˆ[˜İ[ÛˆØÛÜ™Q˜[˜XÚÊY™ŠHÂˆÛÛœİ[™\ÈHY™‹˜ÛÙKœÜ]
+	×‰ÊNÂˆ]HHNÂˆ]]]][ÛœÈHÂˆ][œØY™PÛİ[HÂˆ[™\Ë™›Ü‘XXÚ
+[™HOˆÂˆYˆ
+×ŠYŸ›ÜŸÚ[_Ø]ÚØ\ÙJW‹Ë\İ
+[™JJHJÊÎÂˆYˆ
+×ŠÛØ˜[Ú[™İß›ØÙ\Ü×™[ŠW‹Ë\İ
+[™JH	‰ˆ[™Kš[˜ÛY\Ê	ÏIÊJH]]][ÛœÊÊÎÂˆYˆ
+[™Kš[˜ÛY\Ê	Ù]‰È
+È	Ø[
+	ÊH[™Kš[˜ÛY\Ê	Ñ[˜İ[ÛŠ	ÊH[™Kš[˜ÛY\Ê	Ú[›™\’SIÊJH[œØY™PÛİ[
+ÊÎÂˆJNÂ‚ˆ]]ÙZYÚHŒÂˆYˆ
+ÉØ]]	Ë	ØÜ\ÉË	İÚÙ[‰×KœÛÛYJÈOˆY™‹™š[T]ÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊÊJH]ÙZYÚHNÂ‚ˆÛÛœİØÛÜ™HHX]›Z[ŠLŒX]œ›İ[™
 
-        let zone = 'GREEN';
-        if (finalScore >= 7.0) zone = 'RED';
-        else if (finalScore >= 4.0) zone = 'YELLOW';
+]ÙZYÚ
+È
+H
+ˆŒÍJH
+È
+]]][ÛœÈ
+ˆ‹Œ
+H
+È
+[œØY™PÛİ[
+ˆ‹Œ
+JH
+ˆL
+HÈL
+NÂˆÛÛœİ›Û™HHØÛÜ™HHËŒÈ	Ô‘Q	Èˆ
+ØÛÜ™HHŒÈ	ÖQSÕÉÈˆ	ÑÔ‘QS‰ÊNÂˆ™]\›ˆÂˆš[WÜ]ˆY™‹™š[T]ˆš\Ú×ÜØÛÜ™NˆØÛÜ™Kˆ›Û™KˆŞXÛÛX]X×ØÛÛ\^]NˆKˆÛØ˜[Û]]][ÛœÎˆ]]][ÛœËˆ[œØY™WÜš[Z]]™\Îˆ[œØY™PÛİ[ˆNÂˆB‚ˆ[˜İ[Ûˆ™[™\˜YÙSÛ‘š[Jš[Q[Y]šXÊHÂˆÛÛœİXY\ˆHš[Q[œ]Y\TÙ[XİÜŠ	Ë™š[KZXY\‰ÊNÂˆYˆ
+ZXY\ˆXY\‹œ]Y\TÙ[XİÜŠ	Ëœ™\İ\İX˜YÙIÊJH™]\›Â‚ˆÛÛœİ˜YÙPÛÛZ[™\ˆHØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÂˆ˜YÙPÛÛZ[™\‹œİ[KœÜÚ][ÛˆH	Ü™[]]™IÎÂˆ˜YÙPÛÛZ[™\‹œİ[K™\Ü^HH	Ú[›[™KX›ØÚÉÎÂ‚ˆÛÛœİ˜YÙHHØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNÂˆ˜YÙK˜Û\ÜÓ˜[YHH	Ü™\İ\İX˜YÙIÎÂˆ˜YÙKœİ[K˜ÜÜÕ^Hˆ\Ü^Nˆ[›[™KX›ØÚÎÂˆY[™ÎˆœÂˆX\™Ú[‹[YˆÂˆ›Û\Ú^™NˆL\Âˆ›Û]ÙZYÚˆŒÂˆÛÛÜˆ	Ô’SQT—ÕSQVÛY]šXË›Û™WK^NÂˆ˜XÚÙÜ›İ[™XÛÛÜˆ	Ô’SQT—ÕSQVÛY]šXË›Û™WK˜™ßNÂˆ›Ü™\‹\˜Y]\ÎˆLœÂˆİ\œÛÜˆÚ[\ÂˆÂˆ˜YÙK^ÛÛ[H™\Õ\İˆ	ÛY]šXË›Û™_H
+	ÛY]šXËœš\Ú×ÜØÛÜ™_JXÂˆÛÛœİÜİ™\ˆHÜ™X]TÜİ™\ŠY]šXÊNÂˆ˜YÙK˜Y]™[\İ[™\Š	ØÛXÚÉË
+JHOˆÂˆKœİÜ›ÜYØ][ÛŠ
+NÂˆÛÛœİ\Õš\ÚX›HHÜİ™\‹œİ[K™\Ü^HOOH	Ø›ØÚÉÎÂˆÜİ™\‹œİ[K™\Ü^HH\Õš\ÚX›HÈ	Û›Û™IÈˆ	Ø›ØÚÉÎÂˆJNÂ‚ˆ˜YÙPÛÛZ[™\‹˜\[™Ú[
+˜YÙJNÂˆ˜YÙPÛÛZ[™\‹˜\[™Ú[
+Üİ™\ŠNÂˆXY\‹˜\[™Ú[
+˜YÙPÛÛZ[™\ŠNÂˆB‚ˆ[˜İ[Ûˆ›ØÙ\ÜÑY™ÛÛZ[™\œÊ
+HÂˆÛÛœİš[\ÈHØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë™š[N››İ
+Ù]K\™\İ\İX[˜[^™YHYH—JJNÂˆš[\Ë™›Ü‘XXÚ
+š[Q[OˆÂˆš[Q[œÙ]]šX]J	Ù]K\™\İ\İX[˜[^™Y	Ë	İYIÊNÂˆÛÛœİXY\ˆHš[Q[œ]Y\TÙ[XİÜŠ	Ë™š[KZXY\‰ÊNÂˆYˆ
+ZXY\ŠH™]\›Â‚ˆÛÛœİY™ˆH^˜Xİš[QY™Šš[Q[
+NÂˆÛÛœİ˜[˜XÚÓY]šXÈHØÛÜ™Q˜[˜XÚÊY™ŠNÂˆÛÛœİ\Õ\İÈH\œ˜^K™œ›ÛJš[SY]šXÜËšÙ^\Ê
+JKœÛÛYJOˆİ\İÜXËÚK\İ
+
+JNÂ‚ˆØÛÜ™UÚ]ÛÜšÙ\ŠÂˆš[WÜ]ˆY™‹™š[T]ˆÛÙNˆY™‹˜ÛÙKˆ[ÙYšYYÜ˜[™Ù\ÎˆY™‹œ˜[™Ù\Ëˆ\×İ\İÎˆ\Õ\İÂˆJK[Š
+ÛÜšÙ\“X]šXÊHOˆÂˆÛÛœİY]šXÈHÛÜšÙ\“X]šXÈ˜[˜XÚÓY]šXÎÂˆš[SY]šXÜËœÙ]
+Y™‹™š[T]Y]šXÊNÂˆ™[™\˜YÙSÛ‘š[Jš[Q[Y]šXÊNÂˆ[š™Xİ’XY\˜YÙJ
+NÂˆJNÂˆJNÂˆB‚ˆØİ[Y[˜Y]™[\İ[™\Š	ØÛXÚÉË
 
-        return { score: finalScore, zone, topFiles: fileList.slice(0, 3) };
-    }
+HOˆÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ëœ™\İ\İ\Üİ™\‰ÊK™›İÉ…ŠÜOˆÂˆÜœİ[K™\Ü^HH	Û›Û™IÎÂˆJNÂˆJNÂ‚ˆYˆ
+Øİ[Y[œ™XYTİ]HOOH	ÛØY[™ÉÊHÂˆØİ[Y[˜Y]™[\İ[™\Š	ÑÓPÛÛ[ØYY	Ë›ØÙ\ÜÑY™ÛÛZ[™\œÊNÂˆH[ÙHÂˆ›ØÙ\ÜÑY™ÛÛZ[™\œÊ
+NÂˆB‚ˆÛÛœİØœÙ\™\ˆH™]È]]][Û“ØœÙ\™\Š
 
-    function injectPRHeaderBadge() {
-        const header = document.querySelector('#partial-discussion-header .gh-header-meta, .gh-header-show');
-        if (!header || header.querySelector('.repotrust-pr-summary-badge')) return;
-
-        const agg = calculateAggregateScore();
-        const badge = document.createElement('span');
-        badge.className = 'repotrust-pr-summary-badge';
-        badge.style.cssText = `
-            display: inline-flex;
-            align-items: center;
-            padding: 3px 10px;
-            margin-left: 10px;
-            font-size: 12px;
-            font-weight: 700;
-            color: ${PRIMER_THEME[agg.zone].text};
-            background-color: ${PRIMER_THEME[agg.zone].bg};
-            border-radius: 14px;
-            cursor: pointer;
-            vertical-align: middle;
-        `;
-        badge.textContent = `RepoTrust PR Risk: ${agg.zone} (${agg.score})`;
-        badge.title = `Evaluated ${fileMetrics.size} files. Top risk: ${agg.topFiles[0]?.path || 'None'}`;
-        header.appendChild(badge);
-    }
-
-    function createPopover(metric) {
-        const pop = document.createElement('div');
-        pop.className = 'repotrust-popover';
-        pop.style.cssText = `
-            display: none;
-            position: absolute;
-            z-index: 1000;
-            width: 240px;
-            padding: 10px;
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 6px;
-            box-shadow: 0 8px 24px rgba(1,4,9,0.5);
-            font-size: 11px;
-            color: #c9d1d9;
-            font-family: -apple-system, sans-serif;
-            margin-top: 6px;
-        `;
-        pop.innerHTML = `
-            <div style="font-weight: 700; color: #58a6ff; margin-bottom: 6px; display: flex; justify-content: space-between;">
-                <span>RepoTrust Profiler</span>
-                <span style="color: ${PRIMER_THEME[metric.zone].bg}; font-weight: 800;">${metric.zone} (${metric.risk_score})</span>
-            </div>
-            <div style="margin: 4px 0;">Cyclomatic Delta: <b>+${metric.cyclomatic_complexity}</b></div>
-            <div style="margin: 4px 0;">State Mutations: <b>${metric.global_mutations}</b></div>
-            <div style="margin: 4px 0;">Unsafe Primitives: <b>${metric.unsafe_primitives || 0}</b></div>
-            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #30363d;">
-                <a href="https://repotrust.dev/kit" target="_blank" style="color: #58a6ff; text-decoration: none; font-weight: 600;">
-                    Enforce in CI/CD (Digital Kit $149) &rarr;
-                </a>
-            </div>
-        `;
-        return pop;
-    }
-
-    function extractFileDiff(fileEl) {
-        const headerLink = fileEl.querySelector('.file-info a.Link--primary, .file-header [title]');
-        const filePath = headerLink ? (headerLink.getAttribute('title') || headerLink.textContent.trim()) : 'unknown';
-
-        const addedLines = [];
-        const ranges = [];
-        let currentRange = null;
-
-        const rows = fileEl.querySelectorAll('table.diff-table tr, .js-diff-table tr');
-        rows.forEach(tr => {
-            const addCell = tr.querySelector('.blob-code-addition .blob-code-inner');
-            const numCell = tr.querySelector('.blob-num-addition');
-            if (addCell) {
-                addedLines.push(addCell.textContent);
-                if (numCell) {
-                    const lineNum = parseInt(numCell.getAttribute('data-line-number'), 10);
-                    if (lineNum) {
-                        if (!currentRange) {
-                            currentRange = [lineNum, lineNum];
-                        } else if (lineNum === currentRange[1] + 1) {
-                            currentRange[1] = lineNum;
-                        } else {
-                            ranges.push(currentRange);
-                            currentRange = [lineNum, lineNum];
-                        }
-                    }
-                }
-            }
-        });
-        if (currentRange) ranges.push(currentRange);
-
-        return { filePath, code: addedLines.join('\n'), ranges };
-    }
-
-    function processDiffContainers() {
-        const files = document.querySelectorAll('.file:not([data-repotrust-analyzed="true"])');
-        files.forEach(fileEl => {
-            fileEl.setAttribute('data-repotrust-analyzed', 'true');
-            const header = fileEl.querySelector('.file-header');
-            if (!header) return;
-
-            const diff = extractFileDiff(fileEl);
-            const lines = diff.code.split('\n');
-            let m = 1;
-            let mutations = 0;
-            lines.forEach(line => {
-                if (/\b(if|for|while|catch|case)\b/.test(line)) m++;
-                if (/\b(global|window|process\.env)\b/.test(line) && line.includes('=')) mutations++;
-            });
-
-            let pathWeight = 0.0;
-            if (['auth', 'crypto', 'token'].some(k => diff.filePath.toLowerCase().includes(k))) pathWeight = 4.5;
-
-            const score = Math.min(10.0, Math.round((pathWeight + (m * 0.35) + (mutations * 2.0)) * 100) / 100);
-            const zone = score >= 7.0 ? 'RED' : (score >= 4.0 ? 'YELLOW' : 'GREEN');
-
-            fileMetrics.set(diff.filePath, { risk_score: score, zone, complexity: m, mutations });
-
-            const badgeContainer = document.createElement('span');
-            badgeContainer.style.position = 'relative';
-            badgeContainer.style.display = 'inline-block';
-
-            const badge = document.createElement('span');
-            badge.className = 'repotrust-badge';
-            badge.style.cssText = `
-                display: inline-block;
-                padding: 2px 8px;
-                margin-left: 8px;
-                font-size: 11px;
-                font-weight: 600;
-                color: ${PRIMER_THEME[zone].text};
-                background-color: ${PRIMER_THEME[zone].bg};
-                border-radius: 12px;
-                cursor: pointer;
-            `;
-            badge.textContent = `RepoTrust: ${zone} (${score})`;
-
-            const popover = createPopover({
-                zone,
-                risk_score: score,
-                cyclomatic_complexity: m,
-                global_mutations: mutations,
-                unsafe_primitives: 0
-            });
-
-            badge.addEventListener('mouseenter', () => popover.style.display = 'block');
-            badge.addEventListener('mouseleave', () => popover.style.display = 'none');
-
-            badgeContainer.appendChild(badge);
-            badgeContainer.appendChild(popover);
-            header.appendChild(badgeContainer);
-        });
-
-        injectPRHeaderBadge();
-    }
-
-    // Lazy load and progressive diff listeners
-    document.addEventListener('click', (e) => {
-        if (e.target.closest('.load-diff-button, .js-diff-load-button')) {
-            setTimeout(processDiffContainers, 600);
-        }
-    });
-
-    const observer = new MutationObserver(() => processDiffContainers());
-    const target = document.getElementById('files_bucket') || document.body;
-    observer.observe(target, { childList: true, subtree: true });
-
-    ['turbo:render', 'turbo:visit', 'pjax:end'].forEach(ev => {
-        document.addEventListener(ev, () => setTimeout(processDiffContainers, 150));
-    });
-
-    // Handle Extension Popup Communication
-    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
-        chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
-            if (req.type === 'GET_PR_METRICS') {
-                const agg = calculateAggregateScore();
-                sendResponse({
-                    aggregateScore: agg.score,
-                    zone: agg.zone,
-                    fileCount: fileMetrics.size,
-                    topFiles: agg.topFiles
-                });
-            }
-        });
-    }
-
-    processDiffContainers();
-})();
+HOˆÂˆ›ØÙ\ÜÑY™ÛÛZ[™\œÊ
+NÂˆJNÂˆYˆ
+Øİ[Y[˜›ÙJHÂˆØœÙ\™\‹›ØœÙ\™JØİ[Y[˜›ÙKÈÚ[\İˆYKİX™YNˆYHJNÂˆBŸJJ
+NÂ
