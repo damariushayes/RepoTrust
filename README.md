@@ -14,3 +14,6 @@ Probabilistic LLMs cannot reliably audit probabilistic LLM output. RepoTrust com
 ## Usage
 python3 cli_gate.py path/to/file.py
 python3 -m unittest discover -s tests -v
+
+## License
+Licensed under the [Apache License, Version 2.0](LICENSE) (Copyright 2026 Damarius Hayes).
