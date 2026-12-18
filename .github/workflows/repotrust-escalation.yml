@@ -3,6 +3,7 @@ name: RepoTrust Gate & Escalation
 on:
   pull_request:
     branches: [ main ]
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   fast-gate:
