@@ -54,5 +54,30 @@ class TestCliGate(unittest.TestCase):
             target.unlink(missing_ok=True)
 
 
+
+    def test_non_ascii_and_json_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            py_file = Path(tmp) / "café_mod.py"
+            report_file = Path(tmp) / "ledger.json"
+            py_file.write_text("# comment\nrésumé = 'ok'\nval = eval('1+1')\n", encoding="utf-8")
+            res = self.run_gate(str(py_file), "--report-json", str(report_file))
+            self.assertEqual(res.returncode, 1)
+            data = __import__("json").loads(report_file.read_text(encoding="utf-8"))
+            self.assertEqual(data["schema_version"], "1.0")
+            self.assertEqual(data["coverage"]["analyzed"], 1)
+            self.assertEqual(data["findings"][0]["rule"], "DYNAMIC_CODE_EXEC")
+
+    def test_fail_on_skip_exit_code_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            txt_file = Path(tmp) / "notes.txt"
+            report_file = Path(tmp) / "ledger.json"
+            txt_file.write_text("hello\n", encoding="utf-8")
+            res = self.run_gate(str(txt_file), "--fail-on-skip", "--report-json", str(report_file))
+            self.assertEqual(res.returncode, 2)
+            data = __import__("json").loads(report_file.read_text(encoding="utf-8"))
+            self.assertEqual(data["coverage"]["skipped_count"], 1)
+            self.assertTrue(data["escalation"]["recommended"])
+
+
 if __name__ == "__main__":
     unittest.main()

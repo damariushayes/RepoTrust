@@ -1,0 +1,34 @@
+name: RepoTrust Gate & Escalation
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  fast-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests & AST gate with ledger
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 cli_gate.py --report-json repotrust-ledger.json
+      - name: Upload coverage ledger
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repotrust-ledger
+          path: repotrust-ledger.json
+
+  escalate-check:
+    needs: fast-gate
+    if: always() && (needs.fast-gate.result == 'failure' || contains(github.event.pull_request.title, '[escalate]'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Escalation hook placeholder
+        run: |
+          echo "Escalation triggered: run deeper static/graph or cross-file scan here."
