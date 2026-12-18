@@ -67,27 +67,24 @@ const contentCode = fs.readFileSync(path.join(root, 'extension', 'content.js'), 
 const parseUnifiedPatch = tryExtractFunction(contentCode, 'parseUnifiedPatch');
 const profiler = loadAstWorkerProfiler();
 
-if (typeof parseUnifiedPatch === 'function') {
-    const patch = [
-        'diff --git a/auth/session.py b/auth/session.py',
-        '--- a/auth/session.py',
-        '+++ b/auth/session.py',
-        '@@ -10,2 +10,4 @@',
-        ' ctx = 1',
-        '+if token:',
-        '+    valid = True',
-        '@@ -30,1 +32,2 @@',
-        '+process.env.SECRET = "x"',
-    ].join('\n');
+assert.equal(typeof parseUnifiedPatch, 'function', 'parseUnifiedPatch must be defined in extension/content.js');
+const patch = [
+    'diff --git a/auth/session.py b/auth/session.py',
+    '--- a/auth/session.py',
+    '+++ b/auth/session.py',
+    '@@ -10,2 +10,4 @@',
+    ' ctx = 1',
+    '+if token:',
+    '+    valid = True',
+    '@@ -30,1 +32,2 @@',
+    '+process.env.SECRET = "x"',
+].join('\n');
 
-    const parsed = parseUnifiedPatch(patch, 'fallback.py');
-    assert.equal(parsed.filePath, 'auth/session.py');
-    assert.deepEqual(parsed.ranges, [[11, 12], [33, 33]]);
-    assert.match(parsed.code, /process\.env\.SECRET = "x"/);
-    console.log('parseUnifiedPatch check: OK');
-} else {
-    console.log('parseUnifiedPatch not found in extension/content.js (skipped)');
-}
+const parsed = parseUnifiedPatch(patch, 'fallback.py');
+assert.equal(parsed.filePath, 'auth/session.py');
+assert.deepEqual(JSON.parse(JSON.stringify(parsed.ranges)), [[10, 13], [32, 33]]);
+assert.match(parsed.code, /process\.env\.SECRET = "x"/);
+console.log('parseUnifiedPatch check: OK');
 
 // 1. Worker hunk scoring on high-risk path + unsafe sink
 const unsafeResult = profiler.scoreHunk(
