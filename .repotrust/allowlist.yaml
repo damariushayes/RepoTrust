@@ -1,0 +1,18 @@
+version: 1
+policy:
+  deny_wildcards: true
+  require_expiry: true
+  protected_paths:
+    - ".repotrust/allowlist.yaml"
+    - ".repotrust/allowlist.yml"
+    - ".github/workflows/repotrust-escalation.yml"
+
+entries:
+  - id: wrapper-subprocess-example
+    rule: HIGH_RISK_IMPORT
+    module: subprocess
+    paths:
+      - "repotrust/wrappers/git_runner.py"
+    expires_at: "2028-12-31"
+    owner: "@damariushayes"
+    reason: "Scoped wrapper boundary for read-only subprocess inspection"

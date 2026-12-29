@@ -8,15 +8,50 @@ on:
 jobs:
   fast-gate:
     runs-on: ubuntu-latest
+    outputs:
+      ledger_status: ${{ steps.gate.outputs.ledger_status }}
+      policy_mutation: ${{ steps.gate.outputs.policy_mutation }}
+      head_sha: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Compute PR diff & verify SHA-bound policy approval
+        id: diff
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          APPROVED_POLICY_SHA: ${{ vars.REPOTRUST_APPROVED_POLICY_SHA }}
+        run: |
+          git diff --name-only "${BASE_SHA}...${HEAD_SHA}" > /tmp/changed_files.txt || true
+          echo "policy_approved=false" >> "$GITHUB_OUTPUT"
+          if grep -qE '^(\.repotrust/allowlist\.(yaml|yml)|\.github/workflows/repotrust-escalation\.yml)$' /tmp/changed_files.txt; then
+            if [ -n "$APPROVED_POLICY_SHA" ] && [ "$APPROVED_POLICY_SHA" = "$HEAD_SHA" ]; then
+              echo "policy_approved=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Unapproved or stale-SHA edit to protected RepoTrust policy/workflow file."
+              exit 1
+            fi
+          fi
       - name: Run unit tests & AST gate with ledger
+        id: gate
+        env:
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+          REPOTRUST_APPROVED_POLICY_SHA: ${{ steps.diff.outputs.policy_approved == 'true' && github.event.pull_request.head.sha || '' }}
         run: |
           python3 -m unittest discover -s tests -v
-          python3 cli_gate.py --report-json repotrust-ledger.json
+          set +e
+          python3 cli_gate.py --report-json repotrust-ledger.json --diff-file /tmp/changed_files.txt --head-sha "$GITHUB_SHA" --fail-on-skip
+          RC=$?
+          set -e
+          STATUS=$(python3 -c 'import json; d=json.load(open("repotrust-ledger.json")); print(d.get("status","fail"))' 2>/dev/null || echo "fail")
+          MUT=$(python3 -c 'import json; d=json.load(open("repotrust-ledger.json")); print(str(d.get("policy_mutation_detected", False)).lower())' 2>/dev/null || echo "true")
+          echo "ledger_status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "policy_mutation=$MUT" >> "$GITHUB_OUTPUT"
+          exit "$RC"
       - name: Upload coverage ledger
         if: always()
         uses: actions/upload-artifact@v4
@@ -30,6 +65,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Escalation hook placeholder
+      - name: Enforce one-way monotonicity (never clear veto)
+        env:
+          FAST_RESULT: ${{ needs.fast-gate.result }}
+          LEDGER_STATUS: ${{ needs.fast-gate.outputs.ledger_status }}
+          POLICY_MUTATION: ${{ needs.fast-gate.outputs.policy_mutation }}
         run: |
-          echo "Escalation triggered: run deeper static/graph or cross-file scan here."
+          echo "Escalation check: fast-gate=$FAST_RESULT ledger_status=$LEDGER_STATUS policy_mutation=$POLICY_MUTATION"
+          if [ "$FAST_RESULT" = "failure" ] || [ "$LEDGER_STATUS" = "fail" ] || [ "$POLICY_MUTATION" = "true" ]; then
+            echo "::error::Monotonicity lock: prior veto/policy mutation cannot be cleared by escalation."
+            exit 1
+          fi
