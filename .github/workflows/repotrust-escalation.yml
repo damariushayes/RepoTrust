@@ -32,6 +32,25 @@ jobs:
             if [ -n "$APPROVED_POLICY_SHA" ] && [ "$APPROVED_POLICY_SHA" = "$HEAD_SHA" ]; then
               echo "policy_approved=true" >> "$GITHUB_OUTPUT"
             else
+              python3 - <<'PY'
+          import datetime, json, os
+          ledger = {
+              "schema_version": "1.0",
+              "tool": "repotrust-cli-gate",
+              "license": "Apache-2.0",
+              "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "status": "fail",
+              "exit_code": 1,
+              "policy_mutation_detected": True,
+              "exceptions": {
+                  "head_sha": os.environ.get("HEAD_SHA", ""),
+                  "status": "blocked",
+                  "reason": "unapproved_or_stale_policy_sha",
+              },
+          }
+          with open("repotrust-ledger.json", "w", encoding="utf-8") as f:
+              json.dump(ledger, f, indent=2)
+          PY
               echo "::error::Unapproved or stale-SHA edit to protected RepoTrust policy/workflow file."
               exit 1
             fi
