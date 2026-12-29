@@ -1,0 +1,4 @@
+# Protected RepoTrust policy & escalation guardrails
+.repotrust/allowlist.yaml @damariushayes
+.repotrust/allowlist.yml @damariushayes
+.github/workflows/repotrust-escalation.yml @damariushayes
