@@ -63,7 +63,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -v
           set +e
-          python3 cli_gate.py --report-json repotrust-ledger.json --diff-file /tmp/changed_files.txt --head-sha "$GITHUB_SHA" --fail-on-skip
+          python3 cli_gate.py --report-json repotrust-ledger.json --diff-file /tmp/changed_files.txt --head-sha "$GITHUB_SHA" --approved-policy-sha "${{ vars.REPOTRUST_APPROVED_POLICY_SHA }}" --fail-on-skip
           RC=$?
           set -e
           STATUS=$(python3 -c 'import json; d=json.load(open("repotrust-ledger.json")); print(d.get("status","fail"))' 2>/dev/null || echo "fail")
